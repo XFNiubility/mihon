@@ -64,7 +64,7 @@ class WebtoonPageTracker(
         page ?: return true
 
         // Initial opening - preload allowed
-        currentPage ?: return true
+        if (currentPage == null) return true
 
         // Allow preload for
         // 1. Going between pages of same chapter
@@ -91,7 +91,7 @@ class WebtoonPageTracker(
             logcat { "Request preload next chapter because we're at page ${page.number} of ${pages.size}" }
             val transitionChapter = lastChapter()
             if (transitionChapter != null) {
-                logcat { "Requesting to preload chapter ${transitionChapter.chapter.chapterNumber}" }
+                logcat { "Requesting to preload chapter ${transitionChapter.chapter.number}" }
                 activity.requestPreloadChapter(transitionChapter)
             }
         }

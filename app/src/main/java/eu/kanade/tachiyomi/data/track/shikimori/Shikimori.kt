@@ -12,6 +12,8 @@ import eu.kanade.tachiyomi.data.track.TrackerDependencies
 import eu.kanade.tachiyomi.data.track.model.TrackSearch
 import eu.kanade.tachiyomi.data.track.shikimori.dto.SMOAuth
 import kotlinx.serialization.json.Json
+import logcat.LogPriority
+import tachiyomi.core.common.util.system.logcat
 import tachiyomi.i18n.MR
 import tachiyomi.domain.track.model.Track as DomainTrack
 
@@ -40,6 +42,8 @@ class Shikimori(
     private val interceptor by lazy { ShikimoriInterceptor(this, json) }
 
     private val api by lazy { ShikimoriApi(id, client, interceptor, json) }
+
+    override val supportsVolumes: Boolean = true
 
     override fun getScoreList(): List<String> = SCORE_LIST
 
@@ -103,6 +107,7 @@ class Shikimori(
         val remoteTrack = api.findLibManga(track) ?: throw Exception("Could not find manga")
         track.library_id = remoteTrack.library_id
         track.copyPersonalFrom(remoteTrack)
+        track.total_volumes = remoteTrack.total_volumes
         track.total_chapters = remoteTrack.total_chapters
         return track
     }
@@ -138,7 +143,8 @@ class Shikimori(
             val user = api.getCurrentUser()
             saveDisplayUsername(user.nickname)
             saveCredentials(user.id, oauth.accessToken)
-        } catch (_: Throwable) {
+        } catch (e: Throwable) {
+            logcat(LogPriority.ERROR, throwable = e) { "Failed to log in to Shikimori" }
             logout()
         }
     }

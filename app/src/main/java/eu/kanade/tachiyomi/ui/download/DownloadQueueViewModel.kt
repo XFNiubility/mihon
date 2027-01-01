@@ -29,8 +29,8 @@ class DownloadQueueViewModel(
     val state: StateFlow<List<DownloadQueueSection>> = downloadManager.queueState
         .map { downloads ->
             downloads
-                .groupBy { it.source }
-                .map { (source, downloads) -> DownloadQueueSection(source.id, source.name, downloads) }
+                .groupBy { it.source.id }
+                .map { (id, downloads) -> DownloadQueueSection(id, downloads.first().source.name, downloads) }
         }
         .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), emptyList())
@@ -94,12 +94,12 @@ class DownloadQueueViewModel(
     }
 
     /**
-     * Sorts the downloads of every section by [selector].
+     * Sorts the downloads of every section with [comparator].
      */
-    fun <R : Comparable<R>> reorderQueue(selector: (Download) -> R?, reverse: Boolean = false) {
+    fun reorderQueue(comparator: Comparator<Download>, reverse: Boolean) {
         reorder(
             state.value.flatMap { section ->
-                section.downloads.sortedBy(selector).let { if (reverse) it.reversed() else it }
+                section.downloads.sortedWith(comparator).let { if (reverse) it.reversed() else it }
             },
         )
     }

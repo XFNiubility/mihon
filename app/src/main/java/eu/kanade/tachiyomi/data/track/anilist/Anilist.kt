@@ -19,7 +19,7 @@ import tachiyomi.domain.track.model.Track as DomainTrack
 @Inject
 @SingleIn(AppScope::class)
 class Anilist(
-    dependencies: TrackerDependencies,
+    private val dependencies: TrackerDependencies,
     private val json: Json,
 ) : BaseTracker(2L, "AniList", dependencies),
     DeletableTracker {
@@ -47,6 +47,8 @@ class Anilist(
 
     override val supportsReadingDates: Boolean = true
 
+    override val supportsVolumes: Boolean = true
+
     override val supportsPrivateTracking: Boolean = true
 
     private val scorePreference by lazy { trackPreferences.anilistScoreType }
@@ -54,7 +56,7 @@ class Anilist(
     init {
         // If the preference is an int from APIv1, logout user to force using APIv2
         try {
-            scorePreference.get()
+            val _ = scorePreference.get()
         } catch (_: ClassCastException) {
             logout()
             scorePreference.delete()
@@ -162,12 +164,8 @@ class Anilist(
             if (didReadChapter) {
                 if (track.last_chapter_read.toLong() == track.total_chapters && track.total_chapters > 0) {
                     track.status = COMPLETED
-                    track.finished_reading_date = System.currentTimeMillis()
                 } else if (track.status != REREADING) {
                     track.status = READING
-                    if (track.last_chapter_read == 1.0) {
-                        track.started_reading_date = System.currentTimeMillis()
-                    }
                 }
             }
         }
@@ -218,6 +216,7 @@ class Anilist(
         val remoteTrack = api.findLibManga(track, getUsername().toInt()) ?: throw Exception("Could not find manga")
         track.copyPersonalFrom(remoteTrack)
         track.title = remoteTrack.title
+        track.total_volumes = remoteTrack.total_volumes
         track.total_chapters = remoteTrack.total_chapters
         return track
     }

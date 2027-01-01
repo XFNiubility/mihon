@@ -8,6 +8,8 @@ data class MALManga(
     val id: Long,
     val title: String,
     val synopsis: String = "",
+    @SerialName("num_volumes")
+    val numVolumes: Long = 0,
     @SerialName("num_chapters")
     val numChapters: Long,
     val mean: Double = -1.0,
@@ -40,5 +42,6 @@ data class MALAuthor(
 
 @Serializable
 data class MALMangaCovers(
-    val large: String = "",
+    val large: String? = null,
+    val medium: String? = null,
 )

@@ -1,6 +1,7 @@
 package tachiyomi.domain.chapter.model
 
 import kotlinx.serialization.json.JsonObject
+import mihon.core.common.MangaOrdinal
 import mihon.core.common.extensions.EMPTY
 import kotlin.time.Instant
 
@@ -15,24 +16,29 @@ data class Chapter(
     val url: String,
     val name: String,
     val dateUpload: Instant?,
-    val chapterNumber: Double,
-    val scanlator: String?,
+    val volume: MangaOrdinal?,
+    val number: MangaOrdinal?,
+    val scanlators: List<String>,
+    val language: String?,
+    val contentAccess: ContentAccess,
+    val note: String?,
+    val thumbnail: ChapterThumbnail?,
+    val stats: ChapterStats,
+    val hasMusic: Boolean,
     val memo: JsonObject,
 ) {
-    val isRecognizedNumber: Boolean
-        get() = chapterNumber >= 0f
-
-    fun copyFrom(other: Chapter): Chapter {
-        return copy(
-            name = other.name,
-            url = other.url,
-            dateUpload = other.dateUpload,
-            chapterNumber = other.chapterNumber,
-            scanlator = other.scanlator?.ifBlank { null },
-        )
+    fun isDuplicateOf(other: Chapter): Boolean {
+        if (number == null || number != other.number) return false
+        return volume == null || other.volume == null || volume == other.volume
     }
 
+    val scanlator: String?
+        get() = scanlators.toScanlator()
+
     companion object {
+        /** Volume, then number. Chapters without a volume are last, because newer ones often have none yet. */
+        val naturalSort: Comparator<Chapter> = compareBy(nullsLast(), Chapter::volume).thenBy(Chapter::number)
+
         fun create() = Chapter(
             id = -1,
             mangaId = -1,
@@ -44,9 +50,18 @@ data class Chapter(
             url = "",
             name = "",
             dateUpload = null,
-            chapterNumber = -1.0,
-            scanlator = null,
+            volume = null,
+            number = null,
+            scanlators = emptyList(),
+            language = null,
+            contentAccess = ContentAccess.Open,
+            note = null,
+            thumbnail = null,
+            stats = ChapterStats(),
+            hasMusic = false,
             memo = JsonObject.EMPTY,
         )
     }
 }
+
+fun List<String>.toScanlator(): String? = joinToString().ifEmpty { null }
